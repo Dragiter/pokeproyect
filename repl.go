@@ -5,16 +5,22 @@ import (
 	"fmt"
 	"os"
 	"strings"
+
+	"github.com/Dragiter/pokeproyect/pokeapi"
 )
 
 type cliCommand struct {
 	name        string
 	description string
-	callback    func(*config) error
+	callback    func(*config, ...string) error
 }
 
 type config struct {
-	commands map[string]cliCommand
+	commands         map[string]cliCommand
+	pokeapiClient    pokeapi.Client
+	nextLocationsURL *string
+	prevLocationsURL *string
+	caughtPokemon    map[string]pokeapi.Pokemon
 }
 
 func getCommands() map[string]cliCommand {
@@ -38,6 +44,16 @@ func getCommands() map[string]cliCommand {
 			name:        "mapb",
 			description: "Displays previous 20 areas names",
 			callback:    commandMapb,
+		},
+		"explore": {
+			name:        "explore",
+			description: "displays pokemon in given area",
+			callback:    commandExplore,
+		},
+		"catch": {
+			name:        "catch",
+			description: "catches a pokemon(?)",
+			callback:    commandCatch,
 		},
 	}
 }
@@ -63,9 +79,14 @@ func startRepl(cnf *config) error {
 		input := scan.Text()
 		cleantext := cleanInput(input)
 
+		arg := []string{}
+		if len(cleantext) > 1 {
+			arg = cleantext[1:]
+		}
+
 		cmd, ok := cnf.commands[cleantext[0]]
 		if ok {
-			err := cmd.callback(cnf)
+			err := cmd.callback(cnf, arg...)
 			if err != nil {
 				fmt.Print(err)
 			}
